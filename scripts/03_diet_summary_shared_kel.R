@@ -20,6 +20,7 @@ suppressMessages({
 source("scripts/assets/pk_equations.R")
 source("scripts/assets/stats.R")
 source("scripts/assets/theme_publication.R")
+source("scripts/assets/paths.R")   # DATA_DIR and RESULTS_DIR
 
 # Plot labels: readable names and consistent colors.
 VISIT_LABELS <- c(baseline = "Baseline (FCT1)", intervention = "Intervention (FCT2)")
@@ -31,7 +32,7 @@ FINE_T_DIET <- seq(0, 400, by = 2)
 R2_INCLUDE_MIN <- 0.7
 
 # Shared-kel fits, one row per subject x visit
-shared <- read_csv("results/01_shared_kel/shared_kel_fits.csv", show_col_types = FALSE)
+shared <- read_csv(file.path(RESULTS_DIR, "01_shared_kel/shared_kel_fits.csv"), show_col_types = FALSE)
 results <- bind_rows(
   shared %>% transmute(subject_id, visit = "baseline",     model = model_b, ka = ka_b, kel = kel_shared, F = F_b,
                        f_delayed = f_delayed_b, t_lag = t_lag_b, r2 = r2_b, kel_at_bound),
@@ -39,9 +40,9 @@ results <- bind_rows(
                        f_delayed = f_delayed_i, t_lag = t_lag_i, r2 = r2_i, kel_at_bound)
 )
 CAPTION <- "Fit with one kel per subject: conditional on a stable kel between visits"
-covariates <- read_csv("data/processed/erie_covariates.csv", show_col_types = FALSE)
+covariates <- read_csv(file.path(DATA_DIR, "erie_covariates.csv"), show_col_types = FALSE)
 
-OUT_DIR <- "results/01_shared_kel/diet_summary"
+OUT_DIR <- file.path(RESULTS_DIR, "01_shared_kel/diet_summary")
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 
 # Completers: a body weight at both visits

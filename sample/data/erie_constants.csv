@@ -1,0 +1,6 @@
+constant,value,unit
+tracer_13C6_dose_mg,120,mg
+tracer_13C6_dose_umol,644.7799688356348,umol
+MW_13C6,186.11,g/mol
+MW_12C,180.16,g/mol
+dose_12C_per_kg,1000,mg/kg

@@ -2,22 +2,29 @@
 authors = ["Barbara Verhaar <bjh.verhaar@gmail.com>"]
 channels = ["conda-forge"]
 name = "ERIE"
-platforms = ["osx-arm64"]
+platforms = ["osx-arm64", "linux-64"]
 version = "0.1.0"
 
 [tasks]
-01-clean-data = "Rscript scripts/01_clean_data.R"
-02-fit-shared-kel = "Rscript scripts/02_fit_shared_kel.R"
-03-diet-summary-shared-kel = { cmd = "Rscript scripts/03_diet_summary_shared_kel.R", depends-on = ["02-fit-shared-kel"] }
-sim-01-ka-kel-recovery = { cmd = "Rscript scripts/simulations/01_ka_kel_recovery.R", depends-on = ["02-fit-shared-kel"] }
-sim-02-shared-kel = { cmd = "Rscript scripts/simulations/02_shared_kel.R", depends-on = ["02-fit-shared-kel"] }
-sim-03-plot = "Rscript scripts/simulations/03_plot.R"
-sim-04-structure-selection = { cmd = "Rscript scripts/simulations/04_structure_selection.R", depends-on = ["02-fit-shared-kel"] }
-sim-05-plot-structure-examples = { cmd = "Rscript scripts/simulations/05_plot_structure_examples.R", depends-on = ["02-fit-shared-kel"] }
-04-fit-13C6 = { cmd = "Rscript scripts/04_fit_13C6.R", depends-on = ["02-fit-shared-kel"] }
-05-diet-summary-13C6 = { cmd = "Rscript scripts/05_diet_summary_13C6.R", depends-on = ["04-fit-13C6"] }
-pipeline = { depends-on = ["01-clean-data", "03-diet-summary-shared-kel"] }
-test-engine = "Rscript scripts/assets/tests.R"
+# 01, 02 and 04 list their inputs and outputs, so pixi skips them when nothing
+# they read has changed and their outputs exist. The tasks that depend on them
+# then reuse the existing results without refitting.
+01-clean-data = { cmd = "Rscript scripts/01_clean_data.R", inputs = ["scripts/01_clean_data.R", "data/*.csv", "data/*.xlsx"], outputs = ["data/processed/*.csv"], description = "data/ -> data/processed/" }
+02-fit-shared-kel = { cmd = "Rscript scripts/02_fit_shared_kel.R", depends-on = ["01-clean-data"], inputs = ["scripts/02_fit_shared_kel.R", "scripts/assets/*.R", "data/processed/*.csv"], outputs = ["results/01_shared_kel/*.csv", "results/01_shared_kel/plots_individual/*.pdf"], description = "12C fit with one kel per subject -> results/01_shared_kel/" }
+03-diet-summary-shared-kel = { cmd = "Rscript scripts/03_diet_summary_shared_kel.R", depends-on = ["02-fit-shared-kel"], description = "Diet-arm tables and plots for the shared-kel fit -> results/01_shared_kel/diet_summary/" }
+04-fit-13C6 = { cmd = "Rscript scripts/04_fit_13C6.R", depends-on = ["02-fit-shared-kel"], inputs = ["scripts/04_fit_13C6.R", "scripts/assets/*.R", "data/processed/*.csv", "results/01_shared_kel/shared_kel_fits.csv"], outputs = ["results/03_13C6_fixed_rates/fits_13C6.csv", "results/03_13C6_fixed_rates/plots_individual/*.pdf"], description = "13C6 fit with ka and kel fixed at the 12C estimates -> results/03_13C6_fixed_rates/" }
+05-diet-summary-13C6 = { cmd = "Rscript scripts/05_diet_summary_13C6.R", depends-on = ["04-fit-13C6"], description = "Diet-arm tables and plots for the 13C6 fit -> results/03_13C6_fixed_rates/diet_summary/" }
+pipeline = { depends-on = ["01-clean-data", "02-fit-shared-kel", "03-diet-summary-shared-kel"], description = "01, 02 and 03 in order" }
+sim-01-ka-kel-recovery = { cmd = "Rscript scripts/simulations/01_ka_kel_recovery.R", depends-on = ["02-fit-shared-kel"], description = "Simulated study, each visit fitted alone (hours)" }
+sim-02-shared-kel = { cmd = "Rscript scripts/simulations/02_shared_kel.R", depends-on = ["02-fit-shared-kel"], description = "Simulated study, one kel per subject (hours)" }
+sim-03-plot = { cmd = "Rscript scripts/simulations/03_plot.R", description = "Figure comparing simulations 01 and 02, from their saved replicates" }
+sim-04-structure-selection = { cmd = "Rscript scripts/simulations/04_structure_selection.R", depends-on = ["02-fit-shared-kel"], description = "Simulated single- and two-wave curves, comparing structure rules (hours)" }
+sim-05-plot-structure-examples = { cmd = "Rscript scripts/simulations/05_plot_structure_examples.R", depends-on = ["02-fit-shared-kel"], description = "Example simulated curves per structure outcome (about 3 min)" }
+test-engine = { cmd = "Rscript scripts/assets/tests.R", description = "Regression tests for scripts/assets/" }
+
+# Sample run: synthetic data in sample/data/, results in sample/results/. Runs 02-05 on the sample, leaving data/ and results/ alone.
+sample-data = { cmd = "Rscript sample/make_sample_data.R", description = "Regenerate the synthetic sample dataset in sample/data/" }
+sample = { cmd = "Rscript scripts/02_fit_shared_kel.R && Rscript scripts/03_diet_summary_shared_kel.R && Rscript scripts/04_fit_13C6.R && Rscript scripts/05_diet_summary_13C6.R", env = { ERIE_DATA_DIR = "sample/data", ERIE_RESULTS_DIR = "sample/results" }, description = "Scripts 02-05 on the sample dataset -> sample/results/" }
 
 [dependencies]
 r-base = ">=4.5.3,<4.6"
@@ -26,3 +33,4 @@ r-readxl = ">=1.5.0,<2"
 r-desolve = ">=1.42,<2"
 r-ggthemes = ">=6.0.0,<7"
 r-ggpubr = ">=1.0.0,<2"
+r-nlme = ">=3.1,<4"
