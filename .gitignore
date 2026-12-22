@@ -1,5 +1,6 @@
-# Data
+# Data (the synthetic sample in sample/data/ is tracked)
 data/
+!sample/data/
 
 # Admin
 admin/
@@ -25,3 +26,5 @@ results/
 
 # archive
 archive
+# Sample run output
+sample/results/

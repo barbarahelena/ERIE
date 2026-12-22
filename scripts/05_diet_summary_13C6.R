@@ -19,6 +19,7 @@ suppressMessages({
 source("scripts/assets/model_13C6.R")   # pred_13C6()
 source("scripts/assets/stats.R")
 source("scripts/assets/theme_publication.R")
+source("scripts/assets/paths.R")   # DATA_DIR and RESULTS_DIR
 
 # Plot labels: readable names and consistent colors (as in 03).
 VISIT_LABELS <- c(baseline = "Baseline (FCT1)", intervention = "Intervention (FCT2)")
@@ -29,13 +30,13 @@ FINE_T_DIET <- seq(0, 400, by = 2)
 R2_INCLUDE_MIN <- 0.7
 CAPTION <- "13C6 fitted with ka and kel of the 12C shared-kel fit: conditional on a stable kel and on the tracer following the 12C rates"
 
-OUT_DIR <- "results/03_13C6_fixed_rates/diet_summary"
+OUT_DIR <- file.path(RESULTS_DIR, "03_13C6_fixed_rates/diet_summary")
 dir.create(OUT_DIR, showWarnings = FALSE, recursive = TRUE)
 
 # Fits from 04, plus kel_at_bound of the 12C fit
-covariates <- read_csv("data/processed/erie_covariates.csv", show_col_types = FALSE)
-shared <- read_csv("results/01_shared_kel/shared_kel_fits.csv", show_col_types = FALSE) %>% select(subject_id, kel_at_bound)
-fits <- read_csv("results/03_13C6_fixed_rates/fits_13C6.csv", show_col_types = FALSE) %>%
+covariates <- read_csv(file.path(DATA_DIR, "erie_covariates.csv"), show_col_types = FALSE)
+shared <- read_csv(file.path(RESULTS_DIR, "01_shared_kel/shared_kel_fits.csv"), show_col_types = FALSE) %>% select(subject_id, kel_at_bound)
+fits <- read_csv(file.path(RESULTS_DIR, "03_13C6_fixed_rates/fits_13C6.csv"), show_col_types = FALSE) %>%
   filter(!is.na(mechanism_13C6), !is.na(diet)) %>%
   left_join(shared, by = "subject_id") %>%
   left_join(covariates %>% select(subject_id, visit, vd_L, dose_13C6_mg), by = c("subject_id", "visit")) %>%
@@ -44,8 +45,8 @@ fits <- read_csv("results/03_13C6_fixed_rates/fits_13C6.csv", show_col_types = F
 summary_fits <- fits %>% filter(reliable)
 
 # Stop if an R2 recomputed from the drawn curve differs from the one 04 saved
-MW_13C6 <- read_csv("data/processed/erie_constants.csv", show_col_types = FALSE) %>% filter(constant == "MW_13C6") %>% pull(value)
-obs13 <- read_csv("data/processed/erie_concentrations.csv", show_col_types = FALSE) %>%
+MW_13C6 <- read_csv(file.path(DATA_DIR, "erie_constants.csv"), show_col_types = FALSE) %>% filter(constant == "MW_13C6") %>% pull(value)
+obs13 <- read_csv(file.path(DATA_DIR, "erie_concentrations.csv"), show_col_types = FALSE) %>%
   filter(isotope == "13C6", time_min > 0, !is.na(conc_umol_L)) %>% mutate(conc_mgL = conc_umol_L * MW_13C6 / 1000)
 th_of <- function(r) unlist(r[c("F_13C6", "k_release", "f_delayed_13C6", "t_lag1_13C6", "f_delayed2_13C6", "t_lag2_13C6")])
 r2_check <- map_dbl(seq_len(nrow(fits)), function(j) {

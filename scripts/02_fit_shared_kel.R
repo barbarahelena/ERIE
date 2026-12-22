@@ -8,13 +8,14 @@
 suppressPackageStartupMessages({ library(dplyr); library(tidyr); library(readr); library(purrr); library(ggplot2); library(grid); library(ggthemes) })
 source("scripts/assets/model_12C.R")   # make_visit(), pred_visit(), fit_alone() and fit_shared()
 source("scripts/assets/theme_publication.R")
+source("scripts/assets/paths.R")   # DATA_DIR and RESULTS_DIR
 
-OUT_DIR <- "results/01_shared_kel"; dir.create(file.path(OUT_DIR, "plots_individual"), showWarnings = FALSE, recursive = TRUE)
+OUT_DIR <- file.path(RESULTS_DIR, "01_shared_kel"); dir.create(file.path(OUT_DIR, "plots_individual"), showWarnings = FALSE, recursive = TRUE)
 N_CORES <- as.integer(Sys.getenv("ERIE_N_CORES", unset = 1))
 
-cov  <- read_csv("data/processed/erie_covariates.csv", show_col_types = FALSE)
-MW   <- read_csv("data/processed/erie_constants.csv", show_col_types = FALSE) %>% filter(constant == "MW_12C") %>% pull(value)
-conc <- read_csv("data/processed/erie_concentrations.csv", show_col_types = FALSE) %>%
+cov  <- read_csv(file.path(DATA_DIR, "erie_covariates.csv"), show_col_types = FALSE)
+MW   <- read_csv(file.path(DATA_DIR, "erie_constants.csv"), show_col_types = FALSE) %>% filter(constant == "MW_12C") %>% pull(value)
+conc <- read_csv(file.path(DATA_DIR, "erie_concentrations.csv"), show_col_types = FALSE) %>%
   filter(isotope == "12C", !is.na(conc_umol_L)) %>% mutate(conc_mgL = conc_umol_L * MW / 1000) %>%
   group_by(subject_id, visit) %>% mutate(conc_mgL = conc_mgL - conc_mgL[time_min == 0][1]) %>% ungroup() %>%
   filter(time_min > 0)

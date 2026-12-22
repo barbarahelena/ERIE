@@ -6,21 +6,22 @@
 suppressPackageStartupMessages({ library(dplyr); library(tidyr); library(readr); library(purrr); library(ggplot2); library(grid); library(ggthemes) })
 source("scripts/assets/model_13C6.R")   # pred_13C6() and fit_13C6()
 source("scripts/assets/theme_publication.R")
+source("scripts/assets/paths.R")   # DATA_DIR and RESULTS_DIR
 
-OUT_DIR <- "results/03_13C6_fixed_rates"; dir.create(file.path(OUT_DIR, "plots_individual"), showWarnings = FALSE, recursive = TRUE)
+OUT_DIR <- file.path(RESULTS_DIR, "03_13C6_fixed_rates"); dir.create(file.path(OUT_DIR, "plots_individual"), showWarnings = FALSE, recursive = TRUE)
 N_CORES <- as.integer(Sys.getenv("ERIE_N_CORES", unset = 1))
 
-cov   <- read_csv("data/processed/erie_covariates.csv", show_col_types = FALSE)
-const <- read_csv("data/processed/erie_constants.csv", show_col_types = FALSE)
+cov   <- read_csv(file.path(DATA_DIR, "erie_covariates.csv"), show_col_types = FALSE)
+const <- read_csv(file.path(DATA_DIR, "erie_constants.csv"), show_col_types = FALSE)
 MW_12C <- const$value[const$constant == "MW_12C"]; MW_13C6 <- const$value[const$constant == "MW_13C6"]
-conc_all <- read_csv("data/processed/erie_concentrations.csv", show_col_types = FALSE) %>%
+conc_all <- read_csv(file.path(DATA_DIR, "erie_concentrations.csv"), show_col_types = FALSE) %>%
   filter(!is.na(conc_umol_L)) %>%
   mutate(conc_mgL = conc_umol_L * if_else(isotope == "12C", MW_12C, MW_13C6) / 1000) %>%
   group_by(subject_id, visit, isotope) %>%
   mutate(conc_mgL = if_else(isotope == "12C", conc_mgL - conc_mgL[time_min == 0][1], conc_mgL)) %>% ungroup()
 conc13 <- conc_all %>% filter(isotope == "13C6", time_min > 0)
 
-shared <- read_csv("results/01_shared_kel/shared_kel_fits.csv", show_col_types = FALSE)
+shared <- read_csv(file.path(RESULTS_DIR, "01_shared_kel/shared_kel_fits.csv"), show_col_types = FALSE)
 rates <- bind_rows(
   shared %>% transmute(subject_id, visit = "baseline", model_12C = model_b, ka = ka_b, kel = kel_shared, F_12C = F_b,
                        f_delayed_12C = f_delayed_b, t_lag_12C = t_lag_b, r2_12C = r2_b),
